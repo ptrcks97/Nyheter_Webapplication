@@ -1,0 +1,8 @@
+services:
+  nyheter:
+    build:
+      context: .
+    container_name: nyheter
+    ports:
+      - "3000:3000"
+    restart: "no"

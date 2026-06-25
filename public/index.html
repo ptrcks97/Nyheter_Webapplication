@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nyheter</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Personal RSS Reader</p>
+        <h1>Nyheter</h1>
+      </div>
+      <button id="refreshButton" type="button">Aktualisieren</button>
+    </header>
+
+    <main>
+      <section class="toolbar" aria-label="Feed filter">
+        <label for="sourceFilter">Quelle</label>
+        <select id="sourceFilter">
+          <option value="all">Alle Quellen</option>
+        </select>
+        <span id="status" role="status">Lade Feeds...</span>
+      </section>
+
+      <section id="errorList" class="errors" hidden></section>
+      <section id="newsList" class="news-list" aria-live="polite"></section>
+    </main>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
