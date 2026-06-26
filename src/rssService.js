@@ -48,12 +48,14 @@ async function fetchFeedItems(feed) {
     throw new Error(`${feed.name} responded with ${response.status}`);
   }
 
-  const xml = await response.text();
+  const xml = await readResponseText(response);
   return parseFeedItems(feed, xml);
 }
 
 export function parseFeedItems(feed, xml) {
-  return getEntries(xml).map((entry) => normalizeEntry(feed, entry));
+  return getEntries(xml)
+    .map((entry) => normalizeEntry(feed, entry))
+    .filter((item) => !isAdvertisement(item));
 }
 
 function getEntries(xml) {
@@ -78,6 +80,10 @@ function normalizeEntry(feed, entry) {
       tags: readTags(entry.category)
     }
   };
+}
+
+function isAdvertisement(item) {
+  return item.title.trim().toLowerCase().startsWith("anzeige:");
 }
 
 function buildItemId(feed, entry) {
@@ -228,12 +234,46 @@ function parseAttributes(attributeText) {
   return attributes;
 }
 
+export async function readResponseText(response) {
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const declaredCharset = getHeaderCharset(response.headers.get("content-type"))
+    ?? getXmlCharset(bytes);
+  const charset = normalizeCharset(declaredCharset);
+
+  return new TextDecoder(charset).decode(bytes);
+}
+
+function getHeaderCharset(contentType) {
+  return contentType?.match(/charset=([^;]+)/i)?.[1]?.trim().replace(/^["']|["']$/g, "");
+}
+
+function getXmlCharset(bytes) {
+  const preview = new TextDecoder("windows-1252").decode(bytes.slice(0, 256));
+  return preview.match(/<\?xml[^>]*encoding=["']([^"']+)["']/i)?.[1];
+}
+
+function normalizeCharset(charset) {
+  const normalized = charset?.toLowerCase().replace(/_/g, "-");
+
+  if (["iso-8859-1", "latin1", "latin-1", "windows-1252", "cp1252"].includes(normalized)) {
+    return "windows-1252";
+  }
+
+  return normalized || "utf-8";
+}
+
 function stripCdata(value) {
   return readText(value).replace(/<!\[CDATA\[([\s\S]*?)]]>/g, "$1");
 }
 
 function decodeXml(value) {
   return readText(value)
+    .replace(/&#x([0-9a-f]+);/gi, (_match, codePoint) => (
+      String.fromCodePoint(Number.parseInt(codePoint, 16))
+    ))
+    .replace(/&#(\d+);/g, (_match, codePoint) => (
+      String.fromCodePoint(Number.parseInt(codePoint, 10))
+    ))
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")

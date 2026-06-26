@@ -9,6 +9,11 @@ npm-debug.log*
 dist/
 coverage/
 
+# Local database
+data/*.db
+data/*.db-*
+!data/.gitkeep
+
 # IDE/editor
 .idea/
 .vscode/

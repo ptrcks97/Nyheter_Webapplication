@@ -3,6 +3,11 @@ services:
     build:
       context: .
     container_name: nyheter
+    env_file:
+      - .env
     ports:
       - "3000:3000"
+    volumes:
+      - ./data:/app/data
+      - ./article_db.sql:/app/article_db.sql:ro
     restart: "no"

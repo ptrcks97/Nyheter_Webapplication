@@ -7,25 +7,56 @@
     <link rel="stylesheet" href="/styles.css">
   </head>
   <body>
-    <header class="topbar">
-      <div>
-        <p class="eyebrow">Personal RSS Reader</p>
-        <h1>Nyheter</h1>
+    <header class="site-header">
+      <div class="masthead">
+        <div class="brand-block">
+          <p class="eyebrow">Personal RSS Reader</p>
+          <h1>Nyheter</h1>
+        </div>
+        <div class="topbar-actions">
+          <nav class="view-tabs" aria-label="Ansichten">
+            <button id="newsViewButton" class="view-tab active" type="button">Artikel</button>
+            <button id="databaseViewButton" class="view-tab" type="button">Datenbank</button>
+          </nav>
+          <button id="refreshButton" class="refresh-button" type="button">Aktualisieren</button>
+        </div>
       </div>
-      <button id="refreshButton" type="button">Aktualisieren</button>
     </header>
 
     <main>
-      <section class="toolbar" aria-label="Feed filter">
-        <label for="sourceFilter">Quelle</label>
-        <select id="sourceFilter">
-          <option value="all">Alle Quellen</option>
-        </select>
-        <span id="status" role="status">Lade Feeds...</span>
+      <section id="newsView">
+        <section class="news-console" aria-label="Feed filter">
+          <div class="section-title">
+            <span class="section-kicker">Heute</span>
+            <h2>Aktuelle Artikel</h2>
+          </div>
+          <div class="toolbar">
+            <label for="sourceFilter">Quelle</label>
+            <select id="sourceFilter">
+              <option value="all">Alle Quellen</option>
+            </select>
+            <span id="status" role="status">Lade Feeds...</span>
+          </div>
+        </section>
+
+        <section id="errorList" class="errors" hidden></section>
+        <section id="newsList" class="news-list" aria-live="polite"></section>
       </section>
 
-      <section id="errorList" class="errors" hidden></section>
-      <section id="newsList" class="news-list" aria-live="polite"></section>
+      <section id="databaseView" hidden>
+        <section class="news-console" aria-label="Datenbank">
+          <div class="section-title">
+            <span class="section-kicker">SQLite</span>
+            <h2>Datenbank</h2>
+          </div>
+          <div class="toolbar">
+            <span id="databaseStatus" role="status">Noch nicht geladen</span>
+          </div>
+        </section>
+
+        <section id="databaseSummary" class="summary-grid"></section>
+        <section id="databaseTables" class="database-tables"></section>
+      </section>
     </main>
 
     <script src="/app.js" type="module"></script>
