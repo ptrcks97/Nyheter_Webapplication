@@ -8,7 +8,7 @@ const defaultFieldMap = {
 };
 
 export function listFeeds() {
-  return feeds.map(({ id, name, type, url }) => ({ id, name, type, url }));
+  return feeds.map(({ id, name, type, url, limit }) => ({ id, name, type, url, limit }));
 }
 
 export async function fetchAllNews() {
@@ -53,9 +53,25 @@ async function fetchFeedItems(feed) {
 }
 
 export function parseFeedItems(feed, xml) {
-  return getEntries(xml)
+  // Apply the source limit here so only the newest articles reach filtering,
+  // persistence and the potentially billable classification workflow.
+  const items = getEntries(xml)
     .map((entry) => normalizeEntry(feed, entry))
     .filter((item) => !isAdvertisement(item));
+
+  items.sort((first, second) => {
+    const firstDate = Date.parse(first.date ?? "") || 0;
+    const secondDate = Date.parse(second.date ?? "") || 0;
+    return secondDate - firstDate;
+  });
+
+  const limit = getFeedLimit(feed.limit);
+  return limit === null ? items : items.slice(0, limit);
+}
+
+function getFeedLimit(value) {
+  const limit = Number(value);
+  return Number.isInteger(limit) && limit > 0 ? limit : null;
 }
 
 function getEntries(xml) {

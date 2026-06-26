@@ -143,7 +143,7 @@ function createArticle(item) {
 
   if (Number.isFinite(item.preferenceScore) && item.preferenceScore !== 0) {
     const score = document.createElement("span");
-    score.className = "score-pill";
+    score.className = `score-pill ${getScoreClass(item.preferenceScore)}`;
     score.textContent = `Score ${formatScore(item.preferenceScore)}`;
     meta.append(score);
   }
@@ -158,7 +158,8 @@ function createArticle(item) {
 
   const description = document.createElement("p");
   description.className = "article-description";
-  description.textContent = item.description || item.params?.summary || "";
+  const descriptionText = item.description || item.params?.summary || "";
+  description.textContent = descriptionText;
 
   const tagList = document.createElement("div");
   tagList.className = "tag-list";
@@ -166,6 +167,10 @@ function createArticle(item) {
 
   const actions = document.createElement("div");
   actions.className = "article-actions";
+
+  const actionLabel = document.createElement("span");
+  actionLabel.className = "action-label";
+  actionLabel.textContent = "Relevant?";
 
   const likeButton = createIconButton("Like", "/icons/like.svg", () => saveFeedback(item, 1, likeButton, dislikeButton));
   const dislikeButton = createIconButton("Dislike", "/icons/dislike.svg", () => saveFeedback(item, -1, dislikeButton, likeButton));
@@ -175,8 +180,12 @@ function createArticle(item) {
   footer.className = "article-footer";
   footer.append(tagList, actions);
 
-  actions.append(likeButton, dislikeButton);
-  article.append(meta, title, description, footer);
+  actions.append(actionLabel, likeButton, dislikeButton);
+  article.append(meta, title);
+  if (descriptionText) {
+    article.append(description);
+  }
+  article.append(footer);
   return article;
 }
 
@@ -468,4 +477,16 @@ function formatScore(value) {
     maximumFractionDigits: 2,
     signDisplay: "exceptZero"
   }).format(value);
+}
+
+function getScoreClass(value) {
+  if (value > 0) {
+    return "score-positive";
+  }
+
+  if (value < 0) {
+    return "score-negative";
+  }
+
+  return "score-neutral";
 }

@@ -15,6 +15,8 @@ export function initializeDatabase() {
   const database = new DatabaseSync(databasePath);
   database.exec("PRAGMA foreign_keys = ON");
 
+  // The SQL file seeds a new local database; later changes stay additive in
+  // migrateDatabase so existing personal classifications are preserved.
   if (!databaseExists) {
     const schema = readFileSync(schemaPath, "utf8");
     database.exec(schema);
@@ -108,8 +110,7 @@ export function getDatabaseContent(database) {
         LEFT JOIN tags ON tags.id = article_tags.tag_id
         ORDER BY article_tags.id DESC
       `)
-      .all()
-    ,
+      .all(),
     articleTagFeedback: database
       .prepare(`
         SELECT

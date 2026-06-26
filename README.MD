@@ -1,119 +1,132 @@
 # Nyheter
 
-## Description
-
-Nyheter is a lightweight personal RSS reader. It fetches configured RSS/Atom feeds on demand, exposes them through a small JavaScript API and renders a simple browser frontend.
+Nyheter ist ein persoenlicher RSS-Reader fuer aktuelle Nachrichten. Die Anwendung laedt konfigurierte RSS- und Atom-Feeds, kategorisiert neue Artikel optional mit OpenAI, lernt aus Like/Dislike-Feedback und zeigt die passendsten Artikel zuerst an. Ein optionaler lokaler Python-Agent erzeugt daraus einen HTML-Digest mit Ollama.
 
 ## Features
 
-- Fetches RSS and Atom feeds from configured technology news sources
-- Shows title, source, date, description and a link to the original article
-- Filters articles by source
-- Automatically categorizes visible articles with OpenAI in two steps: root tags first, then up to 3 child tags per root tag
-- Skips OpenAI categorization when an article already has saved tags
-- Sorts articles by weighted tag scores so likely preferred articles appear first
-- Stores categorized article references with their original publisher URL
-- Validates AI classification output against the local tag database before saving
-- Stores tag weights: root tags use `1`, child tags use `0.25`
-- Captures article like/dislike feedback per assigned tag and calculates weighted tag scores
-- Restores saved article tags after reload by matching RSS article URLs to the local database
-- Shows only articles from the current day and hides articles after they have been rated
-- Shows the current local SQLite database content in a second frontend view
-- Provides JSON endpoints for feeds, news items and categorization
+- RSS- und Atom-Feeds aus einer lokalen Feed-Konfiguration laden
+- Nur Artikel des aktuellen Tages anzeigen und Anzeigen ausfiltern
+- Pro Quelle die Anzahl der beruecksichtigten Artikel begrenzen
+- Artikel mit OpenAI in Haupt- und Untertags klassifizieren
+- Klassifikationen, Feedback und gewichtete Tag-Scores in SQLite speichern
+- Bereits bewertete Artikel aus dem Feed ausblenden
+- Lokale Datenbankansicht im Browser bereitstellen
+- Lokalen HTML-Digest mit Ollama erstellen
 
-## Technologies
+## Tech Stack
 
-- Node.js
-- HTML, CSS and browser JavaScript
+- Node.js mit dem nativen HTTP-Server und `node:sqlite`
+- Browser-Frontend mit HTML, CSS und JavaScript ohne Framework
+- SQLite als lokale Datenbank
+- OpenAI Responses API fuer die optionale Klassifikation
+- Python-Standardbibliothek und Ollama fuer den optionalen Digest-Agent
+- Docker Compose fuer die App und den lokalen Ollama-Dienst
+
+## Voraussetzungen
+
+- Node.js 22 empfohlen; `package.json` verlangt mindestens Node.js 20
+- Python 3.10 oder neuer fuer den Digest-Agent
+- Ein OpenAI-API-Schluessel fuer automatische Klassifikationen
+- Docker und Docker Compose, falls die Container-Variante genutzt wird
 
 ## Installation
 
-Make sure Node.js 20 or newer is installed.
-
-Check your Node.js version:
-
 ```bash
-node --version
+git clone <repository-url>
+cd nyheter
+copy .env.example .env
+copy src\feeds_example.js src\feeds.js
 ```
 
-## Usage
+Passe danach `.env` und `src/feeds.js` an. `src/feeds.js` ist absichtlich nicht versioniert, damit persoenliche Feed-URLs lokal bleiben.
 
-Start the app locally:
+## Lokal starten
 
 ```bash
 npm start
 ```
 
-Then open `http://localhost:3000`.
-
-For development with automatic restart:
+Die Anwendung ist danach unter `http://localhost:3000` erreichbar. Fuer die Entwicklung mit automatischem Neustart:
 
 ```bash
 npm run dev
 ```
 
-Run with Docker Compose:
+## Konfiguration
+
+Die wichtigsten Variablen stehen in `.env.example`.
+
+```env
+PORT=3000
+TIME_ZONE=Europe/Zurich
+DATABASE_PATH=./data/articles.db
+DATABASE_SCHEMA_PATH=./article_db.sql
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-4.1-mini
+```
+
+Details zu allen App- und Digest-Variablen: [Konfiguration](docs/configuration.md).
+
+## Digest mit Ollama
+
+Starte Ollama optional als lokalen Container und lade das konfigurierte Modell:
+
+```bash
+docker compose -f docker-compose.ollama.yml up -d
+docker exec -it nyheter-ollama ollama pull qwen2.5:0.5b
+python -m agent.digest_agent --date today --limit 5
+```
+
+Der Digest wird als HTML-Datei in `digests/` abgelegt. Weitere Details: [Digest-Agent](docs/digest_agent.md).
+
+## Docker
 
 ```bash
 docker compose up --build
 ```
 
-## Configuration
+`./data` wird in den Container eingebunden. Die SQLite-Datei bleibt daher auf dem Host erhalten.
 
-The server listens on `PORT`, defaulting to `3000`.
+## Projektstruktur
 
-RSS feeds are configured in `src/feeds.js`.
-
-The SQLite database is initialized from `article_db.sql` on first startup and stored locally:
-
-```bash
-DATABASE_PATH=./data/articles.db
-DATABASE_SCHEMA_PATH=./article_db.sql
+```text
+agent/       Optionaler lokaler Python-Digest-Agent
+docs/        Architektur-, Betriebs- und Entwicklerdokumentation
+public/      Browser-Frontend
+src/         Node-Server, RSS-, Datenbank- und OpenAI-Logik
+tests/       Tests fuer den Digest-Agent
+article_db.sql  SQLite-Schema und Tag-Taxonomie
 ```
 
-With Docker Compose, `./data` is mounted into the container at `/app/data`, so the database remains on the host while the container can read and write it.
+## Qualitaetssicherung
 
-OpenAI categorization uses these environment variables:
+Das Projekt besitzt derzeit keinen JavaScript-Linter, keinen Typecheck und keinen Build-Schritt. Die vorhandenen Python-Tests und Syntaxpruefungen lassen sich so ausfuehren:
 
 ```bash
-OPENAI_API_KEY=your_api_key_here
-OPENAI_MODEL=gpt-4.1-mini
+node --check src/server.js
+node --check src/rssService.js
+python -m py_compile agent/*.py
+python -m unittest discover -s tests
+docker compose config
 ```
 
-## Project Structure
+Mehr dazu: [Testing](docs/testing.md).
 
-- `src/server.js` - HTTP server and API routes
-- `src/database.js` - SQLite database initialization
-- `src/openaiService.js` - OpenAI article categorization
-- `src/rssService.js` - RSS/Atom fetching, parsing and normalization
-- `src/feeds.js` - Feed configuration
-- `public/` - Browser frontend assets
+## Dokumentation
 
-## Development
-
-
-## Testing
-
-
-## Roadmap
-
-
-## Contributing
-
-Contributions are welcome. Please create a new branch, make your changes, and open a merge request.
-
+- [Architektur](docs/architecture.md)
+- [Entwicklung](docs/development.md)
+- [Konfiguration](docs/configuration.md)
+- [HTTP API](docs/api.md)
+- [Deployment](docs/deployment.md)
+- [Testing](docs/testing.md)
 
 ## Content and RSS Feed Notice
 
-This application is intended to be used as a personal RSS reader. It stores RSS metadata locally, including article titles, descriptions, sources, publication dates and original article URLs. Full article content is not stored. When an article is opened, users are redirected to the original publisher website.
+Nyheter ist als persoenlicher RSS-Reader gedacht. Es speichert RSS-Metadaten wie Titel, Beschreibung, Quelle, Datum und Original-URL lokal. Volltexte werden von der Webanwendung nicht gespeichert; der optionale Digest-Agent kann sie nur temporaer und unter Beachtung seiner Konfiguration abrufen.
 
-The application itself does not provide or distribute any third-party article content. RSS feeds are configured by the user after cloning or setting up the repository.
+Nutzer sind dafuer verantwortlich, dass ihre konfigurierten RSS-Feeds, Publisher-Bedingungen und die optionale Volltext-Nutzung rechtlich zulaessig sind. Die Anwendung umgeht keine Paywalls, Logins, Captchas oder Anti-Bot-Schutzmechanismen.
 
-Users are solely responsible for ensuring that the RSS feeds they configure are used in accordance with the respective publisher’s terms of use, copyright rules and RSS feed policies. Before adding custom RSS feeds, users should review and follow the applicable terms of the content provider.
+## Lizenz
 
-The author of this project is not responsible for RSS feed URLs added by users, for how users configure or operate the application, or for any misuse of third-party content.
-
-
-## License
-
-This project is licensed under the MIT License.
+MIT. Siehe [LICENSE.md](LICENSE.md).
